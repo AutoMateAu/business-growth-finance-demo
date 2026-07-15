@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Business Growth Finance — Sign in</title>
+    <meta name="robots" content="noindex" />
+
+    <link type="text/css" href="assets/vendor/perfect-scrollbar.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/app.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-material-icons.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-fontawesome-free.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link type="text/css" href="assets/css/ledgerline.css" rel="stylesheet" />
+  </head>
+
+  <body class="layout-login-centered-boxed">
+    <div class="layout-login-centered-boxed__form card" style="max-width: 460px">
+      <!-- Brand -->
+      <div class="d-flex flex-column justify-content-center align-items-center mt-2 mb-4">
+        <img src="assets/images/bgf-logo.png" alt="Business Growth Finance" class="bgf-logo bgf-logo--login mb-3" />
+        <p class="m-0 text-muted">Collect, read, and verify client documents</p>
+      </div>
+
+      <!-- STEP 1: choose persona -->
+      <div id="step-choose">
+        <div class="lg-choice mb-3" data-role="advisor" tabindex="0">
+          <span class="avatar avatar-sm">
+            <span class="avatar-title rounded-circle bg-primary"><i class="fas fa-shield-alt"></i></span>
+          </span>
+          <span class="flex">
+            <span class="d-block" style="font-weight: 600">I'm an advisor</span>
+            <small class="text-muted">Review documents &amp; manage clients</small>
+          </span>
+          <i class="material-icons text-muted">chevron_right</i>
+        </div>
+
+        <div class="lg-choice" data-role="client" tabindex="0">
+          <span class="avatar avatar-sm">
+            <span class="avatar-title rounded-circle bg-info"><i class="fas fa-cloud-upload-alt"></i></span>
+          </span>
+          <span class="flex">
+            <span class="d-block" style="font-weight: 600">I'm a client</span>
+            <small class="text-muted">Upload the documents I've been asked for</small>
+          </span>
+          <i class="material-icons text-muted">chevron_right</i>
+        </div>
+
+        <p class="text-center text-muted mt-4 mb-0"><small>Demo · no real data leaves this browser</small></p>
+      </div>
+
+      <!-- STEP 2: magic link -->
+      <div id="step-link" style="display: none">
+        <a href="javascript:void(0)" id="back-choose" class="text-muted d-inline-flex align-items-center mb-3">
+          <i class="material-icons mr-1">chevron_left</i> Back
+        </a>
+
+        <div id="link-form">
+          <h5 class="mb-1" id="link-title">We'll email you a link</h5>
+          <p class="text-muted">No password to remember. Click the secure link we send and you're in.</p>
+          <div class="form-group">
+            <label class="text-label" for="email">Email address</label>
+            <div class="input-group input-group-merge">
+              <input id="email" type="email" readonly class="form-control form-control-prepended" />
+              <div class="input-group-prepend">
+                <div class="input-group-text"><span class="far fa-envelope"></span></div>
+              </div>
+            </div>
+          </div>
+          <button id="send-link" class="btn btn-block btn-primary">Send secure sign-in link</button>
+        </div>
+
+        <div id="link-sent" class="text-center" style="display: none">
+          <span class="avatar avatar-lg mb-3">
+            <span class="avatar-title rounded-circle bg-primary"><i class="material-icons">email</i></span>
+          </span>
+          <h5 class="mb-1">Check your inbox</h5>
+          <p class="text-muted">We sent a sign-in link to <strong id="sent-email"></strong>. For this demo, open it here:</p>
+          <button id="open-link" class="btn btn-block btn-primary">Open secure link</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/vendor/jquery.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+    <script src="assets/js/demo.js"></script>
+    <script>
+      (function () {
+        // Ensure seed data exists and any prior session is cleared.
+        LG.load()
+        var role = null
+        var EMAIL = { advisor: 'sam@businessgrowthfinance.com.au', client: 'jordan.hayes@example.com' }
+
+        function choose(r) {
+          role = r
+          document.getElementById('step-choose').style.display = 'none'
+          document.getElementById('step-link').style.display = 'block'
+          document.getElementById('link-form').style.display = 'block'
+          document.getElementById('link-sent').style.display = 'none'
+          document.getElementById('email').value = EMAIL[r]
+          document.getElementById('link-title').textContent =
+            r === 'advisor' ? 'Advisor sign-in' : 'Client sign-in'
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('.lg-choice'), function (el) {
+          el.addEventListener('click', function () {
+            choose(el.getAttribute('data-role'))
+          })
+          el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              choose(el.getAttribute('data-role'))
+            }
+          })
+        })
+
+        document.getElementById('back-choose').addEventListener('click', function () {
+          document.getElementById('step-link').style.display = 'none'
+          document.getElementById('step-choose').style.display = 'block'
+        })
+
+        document.getElementById('send-link').addEventListener('click', function () {
+          var btn = this
+          btn.disabled = true
+          btn.innerHTML = '<span class="spinner-border spinner-border-sm mr-2"></span>Sending secure link…'
+          setTimeout(function () {
+            document.getElementById('link-form').style.display = 'none'
+            document.getElementById('sent-email').textContent = EMAIL[role]
+            document.getElementById('link-sent').style.display = 'block'
+          }, 1000)
+        })
+
+        document.getElementById('open-link').addEventListener('click', function () {
+          if (role === 'client') {
+            LG.setPersona({ kind: 'client', clientId: 'client_jordan' })
+            location.href = 'portal.html'
+          } else {
+            LG.setPersona({ kind: 'advisor', name: 'Sam Lusk', email: EMAIL.advisor })
+            location.href = 'dashboard.html'
+          }
+        })
+      })()
+    </script>
+  </body>
+</html>

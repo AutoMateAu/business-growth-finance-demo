@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Business Growth Finance — Review</title>
+    <meta name="robots" content="noindex" />
+    <link type="text/css" href="assets/vendor/perfect-scrollbar.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/app.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-material-icons.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-fontawesome-free.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link type="text/css" href="assets/css/ledgerline.css" rel="stylesheet" />
+  </head>
+
+  <body class="layout-default" data-active="clients">
+    <div class="preloader"></div>
+    <div class="mdk-header-layout js-mdk-header-layout">
+      <div id="lg-header"></div>
+      <div class="mdk-header-layout__content">
+        <div class="mdk-drawer-layout js-mdk-drawer-layout" data-push data-responsive-width="992px">
+          <div class="mdk-drawer-layout__content page">
+            <div class="container-fluid page__heading-container">
+              <div class="page__heading">
+                <nav aria-label="breadcrumb">
+                  <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="dashboard.html"><i class="material-icons icon-20pt">home</i></a></li>
+                    <li class="breadcrumb-item"><a href="clients.html">Clients</a></li>
+                    <li class="breadcrumb-item"><a href="#" id="crumb-client">Client</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" id="crumb-doc">Document</li>
+                  </ol>
+                </nav>
+              </div>
+            </div>
+            <div class="container-fluid page__container" id="review"></div>
+          </div>
+          <div id="lg-drawer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reject modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title">Send back to client</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+          <div class="modal-body">
+            <p class="text-muted" id="reject-copy">The client will be asked to re-upload this document.</p>
+            <textarea id="reject-reason" class="form-control" rows="3" placeholder="e.g. The last page is cut off — could you re-scan it?"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirm-reject">Send back</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg-toast" id="toast" style="display: none">
+      <div class="alert alert-soft-success d-flex align-items-center shadow"><i class="material-icons mr-2">check_circle</i><span id="toast-msg"></span></div>
+    </div>
+
+    <script src="assets/js/demo.js"></script>
+    <script src="assets/js/shell.js"></script>
+    <script src="assets/js/assistant.js"></script>
+    <script>
+      (function () {
+        if (!LG.requireAdvisor()) return
+        LG.tick()
+        var qs = new URLSearchParams(location.search)
+        var clientId = qs.get('client'),
+          docId = qs.get('doc')
+        var s = LG.load()
+        var c = LG.getClient(s, clientId)
+        var d = c
+          ? c.documents.filter(function (x) {
+              return x.id === docId
+            })[0]
+          : null
+        var box = document.getElementById('review')
+        if (!c || !d) {
+          box.innerHTML = '<div class="card card-body text-center text-muted">This document isn\'t available. <a href="dashboard.html">Back to dashboard</a></div>'
+          return
+        }
+        document.getElementById('crumb-client').textContent = c.firstName + ' ' + c.lastName
+        document.getElementById('crumb-client').href = 'client.html?id=' + c.id
+        document.getElementById('crumb-doc').textContent = LG.KIND_LABEL[d.kind]
+
+        function docPreview() {
+          if (d.preview && d.fileKind === 'image') return '<div class="lg-doc"><img src="' + d.preview + '" alt="document"></div>'
+          if (d.preview && d.fileKind === 'pdf') return '<div class="lg-doc"><embed src="' + d.preview + '" type="application/pdf"></div>'
+          // paper mock
+          var lines = [92, 76, 84, 60, 88, 70, 50]
+            .map(function (w) {
+              return '<div class="d-flex justify-content-between align-items-center mb-2" style="gap:1.5rem"><div class="lg-line" style="width:' + w * 0.5 + '%"></div><div class="lg-line lg-line--mut" style="width:' + Math.min(38, 100 - w * 0.5) + '%"></div></div>'
+            })
+            .join('')
+          return (
+            '<div class="lg-doc"><div class="lg-paper"><div class="lg-paper__sheet">' +
+            '<div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">' +
+            '<div><div class="lg-line lg-line--dark mb-2" style="width:120px"></div><div class="lg-line" style="width:80px"></div></div>' +
+            '<span class="avatar avatar-sm"><span class="avatar-title rounded bg-primary"><i class="material-icons">' + LG.KIND_ICON[d.kind] + '</i></span></span></div>' +
+            lines +
+            '</div><p class="text-center text-uppercase text-muted mt-3" style="font-size:11px;letter-spacing:.14em">' + LG.KIND_LABEL[d.kind] + ' · sample preview</p></div></div>'
+          )
+        }
+
+        function chip(f) {
+          if (f.edited) return '<span class="badge badge-soft-success"><i class="material-icons icon-16pt">check</i> edited</span>'
+          var lvl = LG.confLevel(f.confidence)
+          return '<span class="lg-conf lg-conf-' + lvl + '">' + Math.round(f.confidence * 100) + '%</span>'
+        }
+        function isMono(t) {
+          return t === 'money' || t === 'id' || t === 'date' || t === 'number'
+        }
+
+        function fieldsHtml() {
+          var verified = d.status === 'verified'
+          return d.fields
+            .map(function (f) {
+              var lvl = LG.confLevel(f.confidence)
+              var flag = lvl === 'low' && !f.edited && !verified
+              return (
+                '<div class="lg-field' + (flag ? ' lg-field--flag' : '') + '" data-key="' + f.key + '">' +
+                '<div class="d-flex justify-content-between align-items-center mb-1"><small class="text-uppercase text-muted font-weight-bold" style="font-size:11px;letter-spacing:.08em">' + f.label + '</small>' + chip(f) + '</div>' +
+                '<div class="lg-field__value ' + (isMono(f.type) ? 'lg-mono' : '') + '" data-edit="' + (verified ? '0' : '1') + '">' + LG.esc(f.value) + '</div>' +
+                '</div>'
+              )
+            })
+            .join('')
+        }
+
+        function render() {
+          var verified = d.status === 'verified'
+          var low = d.fields.filter(function (f) {
+            return LG.confLevel(f.confidence) === 'low' && !f.edited
+          }).length
+          var banner = verified
+            ? '<div class="d-flex align-items-center px-3 py-2 border-bottom text-success" style="background:rgba(125,198,104,.08)"><i class="material-icons mr-2">check_circle</i><strong>You verified these details</strong></div>'
+            : low
+              ? '<div class="d-flex align-items-center px-3 py-2 border-bottom text-warning" style="background:rgba(245,182,102,.1)"><i class="material-icons mr-2">error_outline</i>' + low + ' field' + (low > 1 ? 's' : '') + ' to double-check</div>'
+              : ''
+          var actions = verified
+            ? ''
+            : '<div class="mt-3"><button class="btn btn-success btn-block" id="verify"><i class="material-icons mr-1">check</i> Mark as verified</button>' +
+              '<button class="btn btn-light btn-block text-danger" id="reject">Send back to client</button></div>'
+
+          box.innerHTML =
+            '<div class="d-flex flex-wrap align-items-end mb-3"><div class="flex"><small class="text-uppercase text-muted font-weight-bold">' + LG.esc(c.firstName + ' ' + c.lastName) + '</small>' +
+            '<h2 class="m-0">' + LG.KIND_LABEL[d.kind] + '</h2><small class="text-muted">' + LG.esc(d.fileName) + ' · read ' + LG.relTime(d.processedAt || d.uploadedAt) + '</small></div>' +
+            '<span class="badge ' + LG.STATUS[d.status].badge + '">' + LG.STATUS[d.status].label + '</span></div>' +
+            '<div class="row">' +
+            '<div class="col-lg-7 mb-4">' + docPreview() + '</div>' +
+            '<div class="col-lg-5">' +
+            '<div class="card">' +
+            '<div class="card-header d-flex align-items-center" style="background:rgba(103,116,223,.06)"><span class="fas fa-magic text-primary mr-2"></span><div><div class="font-weight-bold text-primary">Extracted by AI</div><small class="text-muted">Azure Document Intelligence + OpenAI</small></div></div>' +
+            banner +
+            '<div class="card-body py-2" id="fields">' + fieldsHtml() + '</div></div>' +
+            actions +
+            '<p class="text-center text-muted mt-3"><small><span class="fas fa-shield-alt mr-1"></span> Values you confirm are stored, not the AI\'s guess.</small></p>' +
+            '</div></div>'
+
+          wire()
+        }
+
+        function wire() {
+          // inline edit
+          Array.prototype.forEach.call(box.querySelectorAll('.lg-field__value[data-edit="1"]'), function (el) {
+            el.addEventListener('click', function () {
+              if (el.querySelector('input')) return
+              var key = el.parentNode.getAttribute('data-key')
+              var current = el.textContent
+              var mono = el.classList.contains('lg-mono')
+              el.innerHTML = '<input class="form-control form-control-sm lg-field__edit ' + (mono ? 'lg-mono' : '') + '" value="">'
+              var input = el.querySelector('input')
+              input.value = current
+              input.focus()
+              input.select()
+              function commit() {
+                var v = input.value
+                LG.updateField(clientId, docId, key, v)
+                var fresh = LG.load()
+                var cc = LG.getClient(fresh, clientId)
+                d = cc.documents.filter(function (x) {
+                  return x.id === docId
+                })[0]
+                render()
+              }
+              input.addEventListener('blur', commit)
+              input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  commit()
+                }
+                if (e.key === 'Escape') render()
+              })
+            })
+          })
+          var vbtn = document.getElementById('verify')
+          if (vbtn)
+            vbtn.addEventListener('click', function () {
+              LG.setStatus(clientId, docId, 'verified')
+              toast('Marked as verified')
+              setTimeout(function () {
+                location.href = 'client.html?id=' + clientId
+              }, 800)
+            })
+          var rbtn = document.getElementById('reject')
+          if (rbtn)
+            rbtn.addEventListener('click', function () {
+              jQuery('#rejectModal').modal('show')
+            })
+        }
+
+        document.getElementById('confirm-reject').addEventListener('click', function () {
+          var reason = document.getElementById('reject-reason').value.trim() || 'Please re-upload a clearer copy.'
+          LG.setStatus(clientId, docId, 'rejected', reason)
+          jQuery('#rejectModal').modal('hide')
+          setTimeout(function () {
+            location.href = 'client.html?id=' + clientId
+          }, 300)
+        })
+        document.getElementById('reject-copy').textContent =
+          c.firstName + ' will be asked to re-upload this document. Add a short note so they know what to fix.'
+
+        function toast(msg) {
+          var t = document.getElementById('toast')
+          document.getElementById('toast-msg').textContent = msg
+          t.style.display = 'block'
+          setTimeout(function () {
+            t.style.display = 'none'
+          }, 2600)
+        }
+
+        render()
+      })()
+    </script>
+
+    <script src="assets/vendor/jquery.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+    <script src="assets/vendor/perfect-scrollbar.min.js"></script>
+    <script src="assets/vendor/dom-factory.js"></script>
+    <script src="assets/vendor/material-design-kit.js"></script>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

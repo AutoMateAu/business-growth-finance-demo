@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Business Growth Finance — Client</title>
+    <meta name="robots" content="noindex" />
+    <link type="text/css" href="assets/vendor/perfect-scrollbar.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/app.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-material-icons.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-fontawesome-free.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link type="text/css" href="assets/css/ledgerline.css" rel="stylesheet" />
+  </head>
+
+  <body class="layout-default" data-active="clients">
+    <div class="preloader"></div>
+    <div class="mdk-header-layout js-mdk-header-layout">
+      <div id="lg-header"></div>
+      <div class="mdk-header-layout__content">
+        <div class="mdk-drawer-layout js-mdk-drawer-layout" data-push data-responsive-width="992px">
+          <div class="mdk-drawer-layout__content page">
+            <div class="container-fluid page__heading-container">
+              <div class="page__heading">
+                <nav aria-label="breadcrumb">
+                  <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="dashboard.html"><i class="material-icons icon-20pt">home</i></a></li>
+                    <li class="breadcrumb-item"><a href="clients.html">Clients</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" id="crumb-name">Client</li>
+                  </ol>
+                </nav>
+              </div>
+            </div>
+
+            <div class="container-fluid page__container" id="detail" style="max-width: 920px"></div>
+          </div>
+          <div id="lg-drawer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg-toast" id="toast" style="display: none">
+      <div class="alert alert-soft-success d-flex align-items-center shadow"><i class="material-icons mr-2">check_circle</i><span id="toast-msg"></span></div>
+    </div>
+
+    <script src="assets/js/demo.js"></script>
+    <script src="assets/js/shell.js"></script>
+    <script src="assets/js/assistant.js"></script>
+    <script>
+      (function () {
+        if (!LG.requireAdvisor()) return
+        LG.tick()
+        var id = new URLSearchParams(location.search).get('id')
+        var s = LG.load()
+        var c = LG.getClient(s, id)
+        var box = document.getElementById('detail')
+        if (!c) {
+          box.innerHTML = '<div class="card card-body text-center text-muted">That client no longer exists. <a href="clients.html">Back to clients</a></div>'
+          return
+        }
+        document.getElementById('crumb-name').textContent = c.firstName + ' ' + c.lastName
+        var p = LG.progress(c)
+
+        var header =
+          '<div class="card card-body mb-4"><div class="d-flex flex-wrap align-items-center">' +
+          '<span class="avatar avatar-lg mr-3"><span class="avatar-title rounded-circle bg-primary">' + LG.initials(c.firstName, c.lastName) + '</span></span>' +
+          '<div class="flex" style="min-width:220px"><h4 class="m-0">' + LG.esc(c.firstName + ' ' + c.lastName) + '</h4>' +
+          '<div class="text-muted">' + LG.esc(c.purpose) + '</div>' +
+          '<div class="d-flex flex-wrap text-muted mt-2" style="gap:0 1.25rem"><small><i class="material-icons icon-16pt">mail</i> ' + LG.esc(c.email) + '</small><small>' + LG.esc(c.phone) + '</small><small><i class="material-icons icon-16pt">access_time</i> Active ' + LG.relTime(c.lastActivity) + '</small></div></div>' +
+          (c.loanAmount ? '<div class="text-right ml-auto"><small class="text-uppercase text-muted">Loan amount</small><div class="h4 m-0 lg-mono">' + LG.money(c.loanAmount) + '</div></div>' : '') +
+          '</div>' +
+          '<div class="mt-4"><div class="d-flex justify-content-between mb-1"><small class="font-weight-bold">Document progress</small><small class="text-muted">' + p.verified + ' of ' + p.total + ' verified</small></div>' +
+          '<div class="progress" style="height:6px"><div class="progress-bar bg-success" role="progressbar" style="width:' + p.pct + '%"></div></div></div>' +
+          '</div>'
+
+        var rows = c.requirements
+          .map(function (r) {
+            var d = LG.docForReq(c, r.id)
+            var st = d ? d.status : 'awaiting'
+            var clickable = d && (st === 'in_review' || st === 'verified' || st === 'rejected')
+            var iconBg = st === 'verified' ? 'bg-success' : st === 'in_review' ? 'bg-warning' : st === 'rejected' ? 'bg-danger' : 'bg-secondary'
+            var sub = d ? LG.esc(d.fileName) + ' · uploaded ' + LG.relTime(d.uploadedAt) : LG.esc(r.note || LG.KIND_LABEL[r.kind])
+            var right = clickable
+              ? '<i class="material-icons text-muted ml-2">chevron_right</i>'
+              : st === 'awaiting'
+                ? '<button class="btn btn-sm btn-light ml-2" onclick="event.stopPropagation();LG_remind(\'' + LG.esc(c.firstName) + '\')">Remind</button>'
+                : '<span style="width:24px" class="ml-2"></span>'
+            var open = clickable ? ' onclick="location.href=\'review.html?client=' + c.id + '&doc=' + d.id + '\'"' : ''
+            return (
+              '<div class="list-group-item d-flex align-items-center' + (clickable ? ' cursor-pointer' : '') + '"' + open + '>' +
+              '<span class="avatar avatar-sm mr-3"><span class="avatar-title rounded ' + iconBg + '"><i class="material-icons">' + LG.KIND_ICON[r.kind] + '</i></span></span>' +
+              '<div class="flex"><div class="font-weight-bold">' + LG.esc(r.label) + '</div><small class="text-muted">' + sub + '</small></div>' +
+              '<span class="badge ' + LG.STATUS[st].badge + '">' + LG.STATUS[st].label + '</span>' + right +
+              '</div>'
+            )
+          })
+          .join('')
+
+        box.innerHTML =
+          header +
+          '<h5 class="mb-3">Document checklist</h5><div class="card"><div class="list-group list-group-flush">' + rows + '</div></div>'
+      })()
+
+      function LG_remind(name) {
+        var t = document.getElementById('toast')
+        document.getElementById('toast-msg').textContent = 'Reminder sent to ' + name
+        t.style.display = 'block'
+        setTimeout(function () {
+          t.style.display = 'none'
+        }, 2600)
+      }
+    </script>
+
+    <script src="assets/vendor/jquery.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+    <script src="assets/vendor/perfect-scrollbar.min.js"></script>
+    <script src="assets/vendor/dom-factory.js"></script>
+    <script src="assets/vendor/material-design-kit.js"></script>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

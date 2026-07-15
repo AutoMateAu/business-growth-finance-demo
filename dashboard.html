@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Business Growth Finance — Dashboard</title>
+    <meta name="robots" content="noindex" />
+    <link type="text/css" href="assets/vendor/perfect-scrollbar.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/app.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-material-icons.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-fontawesome-free.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link type="text/css" href="assets/css/ledgerline.css" rel="stylesheet" />
+  </head>
+
+  <body class="layout-default" data-active="dashboard">
+    <div class="preloader"></div>
+    <div class="mdk-header-layout js-mdk-header-layout">
+      <div id="lg-header"></div>
+      <div class="mdk-header-layout__content">
+        <div class="mdk-drawer-layout js-mdk-drawer-layout" data-push data-responsive-width="992px">
+          <div class="mdk-drawer-layout__content page">
+            <div class="container-fluid page__heading-container">
+              <div class="page__heading d-flex align-items-center">
+                <div class="flex">
+                  <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                      <li class="breadcrumb-item"><i class="material-icons icon-20pt">home</i></li>
+                      <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+                    </ol>
+                  </nav>
+                  <h1 class="m-0" id="greeting">Good morning, Sam</h1>
+                  <p class="text-muted m-0" id="greet-sub"></p>
+                </div>
+                <button type="button" onclick="window.LGAssistant&&LGAssistant.open()" class="btn btn-outline-primary ml-1"><span class="fas fa-magic mr-1"></span> Assistant</button>
+                <a href="clients.html?invite=1" class="btn btn-primary ml-1"><i class="material-icons mr-1">person_add</i> Invite client</a>
+              </div>
+            </div>
+
+            <div class="container-fluid page__container">
+              <div onclick="window.LGAssistant&&LGAssistant.open()" class="card card-body mb-4 d-flex flex-row align-items-center text-body cursor-pointer" style="border-left: 3px solid var(--bgf-blue)">
+                <span class="avatar avatar-sm mr-3"><span class="avatar-title rounded-circle bg-primary"><span class="fas fa-magic"></span></span></span>
+                <div class="flex">
+                  <div class="font-weight-bold">Just off a call? Ask the assistant</div>
+                  <small class="text-muted">Type what the client needs in plain English — it creates the file and sends the document request.</small>
+                </div>
+                <i class="material-icons text-muted">chevron_right</i>
+              </div>
+
+              <div class="card-group mb-4" id="stat-tiles"></div>
+
+              <div class="d-flex align-items-center mb-3">
+                <span class="fas fa-magic text-warning mr-2"></span>
+                <h4 class="m-0">Ready for your review</h4>
+              </div>
+              <div class="card mb-5">
+                <div class="list-group list-group-flush" id="review-list"></div>
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="m-0">Clients</h4>
+                <a href="clients.html" class="text-body"><small>View all <i class="material-icons icon-16pt">arrow_forward</i></small></a>
+              </div>
+              <div class="row" id="client-cards"></div>
+            </div>
+          </div>
+          <div id="lg-drawer"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/js/demo.js"></script>
+    <script src="assets/js/shell.js"></script>
+    <script src="assets/js/assistant.js"></script>
+    <script>
+      (function () {
+        if (!LG.requireAdvisor()) return
+        LG.tick()
+        var s = LG.load()
+
+        // --- stats ---
+        var review = 0, verified = 0, awaiting = 0
+        s.clients.forEach(function (c) {
+          c.requirements.forEach(function (r) {
+            var d = LG.docForReq(c, r.id)
+            if (!d || d.status === 'awaiting') awaiting++
+            else if (d.status === 'in_review') review++
+            else if (d.status === 'verified') verified++
+          })
+        })
+        function tile(icon, val, label, color) {
+          return (
+            '<div class="card card-body text-center">' +
+            '<div class="d-flex flex-row align-items-center">' +
+            '<div class="card-header__title m-0"><i class="material-icons icon-muted icon-30pt text-' + color + '">' + icon + '</i> ' + label + '</div>' +
+            '<div class="text-amount ml-auto">' + val + '</div></div></div>'
+          )
+        }
+        document.getElementById('stat-tiles').innerHTML =
+          tile('assignment', review, 'Ready to review', 'warning') +
+          tile('check_circle', verified, 'Verified', 'success') +
+          tile('access_time', awaiting, 'Awaiting upload', 'muted') +
+          tile('contacts', s.clients.length, 'Active clients', 'primary')
+
+        document.getElementById('greet-sub').textContent = review
+          ? review + (review > 1 ? ' documents are' : ' document is') + ' read and waiting for your check.'
+          : 'Everything is checked. Nice and clear.'
+
+        // --- review queue ---
+        var rows = []
+        s.clients.forEach(function (c) {
+          c.documents.forEach(function (d) {
+            if (d.status === 'in_review')
+              rows.push({ c: c, d: d, when: d.processedAt || d.uploadedAt })
+          })
+        })
+        rows.sort(function (a, b) {
+          return b.when - a.when
+        })
+        var rl = document.getElementById('review-list')
+        if (!rows.length) {
+          rl.innerHTML = '<div class="list-group-item text-muted py-4 text-center">Nothing waiting. When a client uploads a document and the AI has read it, it appears here.</div>'
+        } else {
+          rl.innerHTML = rows
+            .map(function (row) {
+              return (
+                '<a class="list-group-item list-group-item-action d-flex align-items-center" href="review.html?client=' + row.c.id + '&doc=' + row.d.id + '">' +
+                '<span class="avatar avatar-sm mr-3"><span class="avatar-title rounded bg-warning"><i class="material-icons">' + LG.KIND_ICON[row.d.kind] + '</i></span></span>' +
+                '<div class="flex"><div class="font-weight-bold">' + LG.KIND_LABEL[row.d.kind] + '</div>' +
+                '<small class="text-muted">' + LG.esc(row.c.firstName + ' ' + row.c.lastName) + ' · read ' + LG.relTime(row.when) + '</small></div>' +
+                '<span class="badge ' + LG.STATUS.in_review.badge + ' mr-3">Ready to review</span>' +
+                '<i class="material-icons text-muted">chevron_right</i></a>'
+              )
+            })
+            .join('')
+        }
+
+        // --- client cards ---
+        document.getElementById('client-cards').innerHTML = s.clients
+          .slice(0, 4)
+          .map(function (c) {
+            var p = LG.progress(c)
+            var segs = c.requirements
+              .map(function (r) {
+                var d = LG.docForReq(c, r.id)
+                var st = d ? d.status : 'awaiting'
+                var cls = st === 'verified' ? 'is-verified' : st === 'in_review' ? 'is-review' : st === 'processing' ? 'is-processing' : st === 'rejected' ? 'is-rejected' : ''
+                return '<span class="' + cls + '"></span>'
+              })
+              .join('')
+            return (
+              '<div class="col-md-6 mb-4"><a href="client.html?id=' + c.id + '" class="card card-body h-100 text-body">' +
+              '<div class="d-flex align-items-center">' +
+              '<span class="avatar avatar-sm mr-3"><span class="avatar-title rounded-circle bg-primary">' + LG.initials(c.firstName, c.lastName) + '</span></span>' +
+              '<div class="flex"><div class="font-weight-bold">' + LG.esc(c.firstName + ' ' + c.lastName) + '</div><small class="text-muted">' + LG.esc(c.purpose) + '</small></div>' +
+              (p.inReview ? '<span class="badge ' + LG.STATUS.in_review.badge + '">' + p.inReview + ' to check</span>' : '') +
+              '</div>' +
+              '<div class="lg-seg mt-3">' + segs + '</div>' +
+              '<div class="d-flex justify-content-between mt-2"><small class="text-muted">' + p.verified + '/' + p.total + ' verified</small><small class="text-muted lg-mono">' + (c.loanAmount ? LG.money(c.loanAmount) : '—') + '</small></div>' +
+              '</a></div>'
+            )
+          })
+          .join('')
+      })()
+    </script>
+
+    <script src="assets/vendor/jquery.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+    <script src="assets/vendor/perfect-scrollbar.min.js"></script>
+    <script src="assets/vendor/dom-factory.js"></script>
+    <script src="assets/vendor/material-design-kit.js"></script>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

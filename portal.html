@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Business Growth Finance — Your documents</title>
+    <meta name="robots" content="noindex" />
+    <link type="text/css" href="assets/vendor/perfect-scrollbar.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/app.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-material-icons.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-fontawesome-free.css" rel="stylesheet" />
+    <link type="text/css" href="assets/css/vendor-dropzone.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link type="text/css" href="assets/css/ledgerline.css" rel="stylesheet" />
+  </head>
+
+  <body class="layout-default">
+    <!-- Client top bar (template navbar) -->
+    <div class="navbar navbar-expand navbar-light bg-white border-bottom">
+      <div class="container">
+        <a href="portal.html" class="navbar-brand p-0">
+          <img src="assets/images/bgf-logo.png" alt="Business Growth Finance" class="bgf-logo bgf-logo--nav" />
+        </a>
+        <ul class="nav navbar-nav ml-auto align-items-center">
+          <li class="nav-item mr-3 d-none d-sm-block"><small class="text-muted"><span class="fas fa-lock mr-1"></span> Secure</small></li>
+          <li class="nav-item dropdown">
+            <a href="#acct" class="nav-link dropdown-toggle d-flex align-items-center" data-toggle="dropdown" data-caret="false">
+              <span class="avatar avatar-sm mr-2"><span class="avatar-title rounded-circle bg-primary" id="nav-initials">JH</span></span>
+              <span id="nav-name" class="d-none d-sm-inline">Jordan Hayes</span>
+            </a>
+            <div id="acct" class="dropdown-menu dropdown-menu-right">
+              <a class="dropdown-item" href="javascript:void(0)" onclick="LG.logout()"><i class="material-icons">exit_to_app</i> Sign out</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container py-5" style="max-width: 760px" id="portal"></div>
+
+    <script src="assets/js/demo.js"></script>
+    <script>
+      (function () {
+        var persona = LG.requireClient()
+        if (!persona) return
+        var clientId = persona.clientId
+
+        function fileKindOf(file) {
+          return file.type.indexOf('image') === 0 ? 'image' : 'pdf'
+        }
+
+        function render() {
+          LG.tick()
+          var s = LG.load()
+          var c = LG.getClient(s, clientId)
+          document.getElementById('nav-initials').textContent = LG.initials(c.firstName, c.lastName)
+          document.getElementById('nav-name').textContent = c.firstName + ' ' + c.lastName
+
+          var p = LG.progress(c)
+          var done = p.verified + p.inReview + p.processing
+          var all = done === p.total
+
+          var head =
+            '<small class="text-uppercase text-muted font-weight-bold">Business Growth Finance</small>' +
+            '<h1 class="mb-2">Hi ' + LG.esc(c.firstName) + ', let\'s get your documents in</h1>' +
+            '<p class="text-muted">' +
+            (all
+              ? "That's everything — thanks. Your advisor is reviewing what you sent."
+              : 'For your ' + LG.esc(c.purpose.toLowerCase()) + ', we need a few documents. Upload each one below — we\'ll read them automatically, so you don\'t have to type anything out.') +
+            '</p>'
+
+          var banner =
+            '<div class="card card-body flex-row align-items-center mb-4">' +
+            '<span class="avatar avatar-sm mr-3"><span class="avatar-title rounded-circle bg-primary"><i class="material-icons">check_circle</i></span></span>' +
+            '<div class="flex"><div class="d-flex justify-content-between mb-1"><strong>' + done + ' of ' + p.total + ' submitted</strong><small class="text-muted">' + p.verified + ' verified</small></div>' +
+            '<div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:' + Math.round((done / p.total) * 100) + '%"></div></div></div></div>'
+
+          var cards = c.requirements.map(function (r) { return cardFor(c, r) }).join('')
+
+          var foot = '<p class="text-center text-muted mt-4"><small><span class="fas fa-shield-alt mr-1"></span> Your documents are encrypted and stored in Australia. Only your advisor can see them.</small></p>'
+
+          document.getElementById('portal').innerHTML = head + banner + cards + foot
+          wire(c)
+        }
+
+        function cardFor(c, r) {
+          var d = LG.docForReq(c, r.id)
+          var st = d ? d.status : 'awaiting'
+          var needUpload = st === 'awaiting' || st === 'rejected'
+          var iconBg = st === 'verified' ? 'bg-success' : st === 'in_review' || st === 'processing' ? 'bg-primary' : st === 'rejected' ? 'bg-danger' : 'bg-secondary'
+
+          var body = ''
+          if (needUpload) {
+            body =
+              (st === 'rejected' && d && d.rejectionReason
+                ? '<div class="alert alert-soft-danger d-flex mb-3"><i class="material-icons mr-2">error_outline</i><div>' + LG.esc(d.rejectionReason) + '</div></div>'
+                : '') +
+              '<div class="dropzone lg-dz text-center cursor-pointer" data-req="' + r.id + '" data-kind="' + r.kind + '">' +
+              '<div class="dz-message lg-dz-hint m-0">' +
+              '<span class="avatar avatar-sm mb-2"><span class="avatar-title rounded-circle bg-primary"><i class="fas fa-cloud-upload-alt"></i></span></span>' +
+              '<div class="font-weight-bold">' + (st === 'rejected' ? 'Upload a new copy' : 'Drag &amp; drop or choose a file') + '</div>' +
+              '<small class="text-muted">PDF, JPG or PNG · up to 20&nbsp;MB</small></div>' +
+              '<input type="file" accept="image/*,application/pdf" class="lg-file d-none">' +
+              '</div>'
+          } else if (st === 'processing') {
+            body =
+              '<div class="d-flex align-items-center border-top pt-3">' +
+              '<div class="lg-doc lg-scan mr-3" style="width:46px;min-height:56px;flex:none">' +
+              '<div class="p-2"><div class="lg-line mb-1" style="height:3px"></div><div class="lg-line mb-1" style="height:3px;width:70%"></div><div class="lg-line" style="height:3px"></div></div></div>' +
+              '<div><div class="font-weight-bold text-primary"><span class="fas fa-magic mr-1"></span> Reading your ' + LG.KIND_LABEL[r.kind].toLowerCase() + '…</div>' +
+              '<small class="text-muted">' + LG.esc(d.fileName) + ' · this takes a few seconds</small></div></div>'
+          } else if (st === 'in_review') {
+            body = '<div class="alert alert-soft-primary d-flex align-items-center mb-0 mt-1"><i class="material-icons mr-2">check_circle</i><div><strong>Uploaded and read.</strong> Your advisor will confirm it shortly.</div></div>'
+          } else if (st === 'verified') {
+            body = '<div class="alert alert-soft-success d-flex align-items-center mb-0 mt-1"><i class="material-icons mr-2">check_circle</i><div><strong>Verified.</strong> Nothing more needed here.</div></div>'
+          }
+
+          return (
+            '<div class="card card-body mb-3">' +
+            '<div class="d-flex align-items-center' + (body ? ' mb-3' : '') + '">' +
+            '<span class="avatar avatar-sm mr-3"><span class="avatar-title rounded ' + iconBg + '"><i class="material-icons">' + LG.KIND_ICON[r.kind] + '</i></span></span>' +
+            '<div class="flex"><div class="font-weight-bold">' + LG.esc(r.label) + '</div><small class="text-muted">' + LG.esc(r.note || LG.KIND_LABEL[r.kind]) + '</small></div>' +
+            '<span class="badge ' + LG.STATUS[st].badge + '">' + LG.STATUS[st].label + '</span></div>' +
+            body +
+            '</div>'
+          )
+        }
+
+        function handleFile(reqId, kind, file) {
+          var s = LG.load()
+          var c = LG.getClient(s, clientId)
+          var req = c.requirements.filter(function (x) { return x.id === reqId })[0]
+          var reader = new FileReader()
+          reader.onload = function (e) {
+            LG.uploadDoc(clientId, req, file.name, fileKindOf(file), e.target.result)
+            render()
+          }
+          reader.onerror = function () {
+            LG.uploadDoc(clientId, req, file.name, fileKindOf(file), null)
+            render()
+          }
+          reader.readAsDataURL(file)
+        }
+
+        function wire(c) {
+          Array.prototype.forEach.call(document.querySelectorAll('.lg-dz'), function (dz) {
+            var input = dz.querySelector('.lg-file')
+            var reqId = dz.getAttribute('data-req')
+            var kind = dz.getAttribute('data-kind')
+            dz.addEventListener('click', function () { input.click() })
+            input.addEventListener('click', function (e) { e.stopPropagation() })
+            input.addEventListener('change', function () {
+              if (input.files && input.files[0]) handleFile(reqId, kind, input.files[0])
+            })
+            dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('dz-drag-hover') })
+            dz.addEventListener('dragleave', function () { dz.classList.remove('dz-drag-hover') })
+            dz.addEventListener('drop', function (e) {
+              e.preventDefault()
+              dz.classList.remove('dz-drag-hover')
+              if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(reqId, kind, e.dataTransfer.files[0])
+            })
+          })
+        }
+
+        render()
+        // Keep polling so processing docs flip to "read" while the client watches.
+        setInterval(function () {
+          var before = JSON.stringify(LG.load())
+          if (LG.tick()) render()
+          else if (JSON.stringify(LG.load()) !== before) render()
+        }, 900)
+      })()
+    </script>
+
+    <script src="assets/vendor/jquery.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+    <script src="assets/js/dropdown.js"></script>
+  </body>
+</html>

@@ -1,0 +1,317 @@
+/* Ledgerline additions layered on top of FlowDash app.css.
+   Only demo-specific helpers here — the template's own components/palette do the rest. */
+
+/* Extracted financial figures read as data */
+.lg-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Confidence chip */
+.lg-conf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+.lg-conf-low { background: rgba(245, 182, 102, 0.18); color: #a8630f; }
+.lg-conf-medium { background: rgba(103, 116, 223, 0.14); color: #4a56c0; }
+.lg-conf-high { background: rgba(125, 198, 104, 0.18); color: #3f8a2e; }
+
+/* A field the advisor should double-check */
+.lg-field {
+  padding: 0.65rem 0.25rem;
+  border-bottom: 1px solid #edeef3;
+}
+.lg-field:last-child { border-bottom: 0; }
+.lg-field--flag {
+  background: rgba(245, 182, 102, 0.08);
+  border-radius: 8px;
+  animation: lgPulse 2.4s ease-in-out infinite;
+}
+@keyframes lgPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 182, 102, 0); }
+  50% { box-shadow: inset 0 0 0 1.5px rgba(245, 182, 102, 0.5); }
+}
+.lg-field__value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2b273a;
+  cursor: text;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  transition: background 0.15s;
+}
+.lg-field__value:hover { background: #f4f3fb; }
+.lg-field__edit:focus { outline: none; }
+
+/* Document preview panel + scan sweep */
+.lg-doc {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f3f2ec;
+  min-height: 360px;
+}
+.lg-doc img, .lg-doc embed { width: 100%; display: block; }
+.lg-doc embed { height: 560px; }
+.lg-scan::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, rgba(103,116,223,0), rgba(103,116,223,0.28), rgba(103,116,223,0));
+  animation: lgScan 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes lgScan {
+  0% { transform: translateY(-70px); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(560px); opacity: 0; }
+}
+
+/* Paper mock for sample (seeded) documents */
+.lg-paper {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 2.25rem 2rem;
+}
+.lg-paper__sheet {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.75rem;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.05), 0 18px 40px -22px rgba(0,0,0,0.3);
+}
+.lg-line { height: 8px; border-radius: 4px; background: #e9e9f1; }
+.lg-line--dark { background: rgba(43,39,58,0.8); }
+.lg-line--mut { background: rgba(43,39,58,0.14); }
+
+/* Persona choice cards on the login screen */
+.lg-choice {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e7e7ef;
+  border-radius: 12px;
+  background: #fff;
+  transition: box-shadow 0.15s, border-color 0.15s, transform 0.05s;
+}
+.lg-choice:hover {
+  border-color: rgba(103,116,223,0.5);
+  box-shadow: 0 12px 30px -16px rgba(43,39,58,0.35);
+  text-decoration: none;
+}
+.lg-choice:active { transform: translateY(1px); }
+
+/* Sidebar segmented progress (per-requirement) */
+.lg-seg { display: flex; gap: 3px; }
+.lg-seg > span { height: 5px; flex: 1; border-radius: 3px; background: #e4e4ee; }
+.lg-seg > span.is-verified { background: #7DC668; }
+.lg-seg > span.is-review { background: #F5B666; }
+.lg-seg > span.is-processing { background: #5dd2bc; }
+.lg-seg > span.is-rejected { background: #ff7076; }
+
+/* small helpers */
+.lg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1080;
+}
+.cursor-pointer { cursor: pointer; }
+.lg-dz-hint { pointer-events: none; }
+
+/* ---------------------------------------------------------------
+   Business Growth Finance brand layer (over FlowDash periwinkle)
+   Blue #135E7C · Green #2BA24C
+--------------------------------------------------------------- */
+:root {
+  --bgf-blue: #135e7c;
+  --bgf-blue-d: #0f4e68;
+  --bgf-green: #2ba24c;
+  --bgf-green-d: #1f7f39;
+}
+
+.btn-primary {
+  background-color: var(--bgf-blue) !important;
+  border-color: var(--bgf-blue) !important;
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:not(:disabled):not(.disabled):active {
+  background-color: var(--bgf-blue-d) !important;
+  border-color: var(--bgf-blue-d) !important;
+}
+.bg-primary { background-color: var(--bgf-blue) !important; }
+.text-primary { color: var(--bgf-blue) !important; }
+a { color: var(--bgf-blue); }
+a:hover { color: var(--bgf-blue-d); }
+.badge-soft-primary { background-color: rgba(19, 94, 124, 0.12) !important; color: var(--bgf-blue) !important; }
+.alert-soft-primary { background-color: rgba(19, 94, 124, 0.1) !important; color: var(--bgf-blue) !important; }
+.progress-bar.bg-primary { background-color: var(--bgf-blue) !important; }
+.btn-outline-primary { color: var(--bgf-blue) !important; border-color: var(--bgf-blue) !important; }
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:not(:disabled):not(.disabled):active {
+  background-color: var(--bgf-blue) !important;
+  border-color: var(--bgf-blue) !important;
+  color: #fff !important;
+}
+
+/* Brand green for success/verified states */
+.bg-success { background-color: var(--bgf-green) !important; }
+.text-success { color: var(--bgf-green-d) !important; }
+.progress-bar.bg-success { background-color: var(--bgf-green) !important; }
+.badge-soft-success { background-color: rgba(43, 162, 76, 0.14) !important; color: var(--bgf-green-d) !important; }
+.alert-soft-success { background-color: rgba(43, 162, 76, 0.1) !important; color: var(--bgf-green-d) !important; }
+
+/* Sidebar active + brand accents */
+.sidebar-light .sidebar-menu-item.active > .sidebar-menu-button,
+.sidebar-light .sidebar-menu-item.active > .sidebar-menu-button .sidebar-menu-icon {
+  color: var(--bgf-blue) !important;
+}
+
+/* Recolor the demo helpers to brand */
+.lg-conf-medium { background: rgba(19, 94, 124, 0.12); color: #2b4a5a; }
+.lg-conf-high { background: rgba(43, 162, 76, 0.16); color: var(--bgf-green-d); }
+.lg-seg > span.is-verified { background: var(--bgf-green); }
+.lg-seg > span.is-processing { background: var(--bgf-blue); }
+.lg-scan::after {
+  background: linear-gradient(to bottom, rgba(19, 94, 124, 0), rgba(19, 94, 124, 0.28), rgba(19, 94, 124, 0));
+}
+
+/* Logo image */
+.bgf-logo { height: 34px; width: auto; display: block; }
+.bgf-logo--login { height: 54px; }
+.bgf-logo--nav { height: 30px; }
+
+/* Center the login card in the viewport (both axes, all widths) */
+.layout-login-centered-boxed {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---- AI assistant chat ---- */
+.lg-chat { max-width: 720px; margin: 0 auto; }
+.lg-msg { display: flex; align-items: flex-end; margin-bottom: 1rem; gap: 0.6rem; }
+.lg-msg--me { justify-content: flex-end; }
+.lg-msg__bubble {
+  padding: 0.7rem 0.95rem;
+  border-radius: 16px;
+  max-width: 82%;
+  line-height: 1.45;
+}
+.lg-msg--ai .lg-msg__bubble {
+  background: #fff;
+  border: 1px solid #e7e7ef;
+  border-bottom-left-radius: 5px;
+}
+.lg-msg--me .lg-msg__bubble {
+  background: var(--bgf-blue);
+  color: #fff;
+  border-bottom-right-radius: 5px;
+}
+.lg-msg--me .lg-msg__bubble a { color: #fff; text-decoration: underline; }
+.lg-typing span {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #b7bcd0;
+  margin: 0 1px;
+  animation: lgBlink 1.2s infinite;
+}
+.lg-typing span:nth-child(2) { animation-delay: 0.2s; }
+.lg-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes lgBlink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+.lg-suggest {
+  border: 1px solid #e7e7ef;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.lg-suggest:hover { border-color: var(--bgf-blue); color: var(--bgf-blue); }
+.lg-composer { position: sticky; bottom: 0; background: linear-gradient(to top, var(--canvas, #f6f7fb) 70%, transparent); padding-top: 0.75rem; }
+
+/* ---- Docked assistant panel (right side) ---- */
+.lg-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1030;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bgf-blue);
+  color: #fff;
+  border: none;
+  box-shadow: 0 10px 26px -8px rgba(19, 94, 124, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.lg-fab:hover { transform: translateY(-2px); }
+.lg-fab .fas { font-size: 20px; }
+body.lg-asst-open .lg-fab { display: none; }
+
+.lg-asst {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  max-width: 92vw;
+  background: #f6f7fb;
+  border-left: 1px solid #e1e3ec;
+  box-shadow: -14px 0 44px -24px rgba(15, 23, 42, 0.4);
+  z-index: 1045;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.lg-asst.is-open { transform: none; }
+.lg-asst__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.1rem;
+  background: #fff;
+  border-bottom: 1px solid #e1e3ec;
+}
+.lg-asst__body { flex: 1; overflow-y: auto; padding: 1.1rem; }
+.lg-asst__body .lg-msg__bubble { font-size: 14px; }
+.lg-asst__foot { padding: 0.8rem 1rem; background: #fff; border-top: 1px solid #e1e3ec; }
+.lg-asst__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.28);
+  z-index: 1040;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.lg-asst__backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+/* On wide screens the open panel docks and pushes the app instead of overlaying */
+@media (min-width: 1300px) {
+  body.lg-asst-open .mdk-header-layout { margin-right: 380px; transition: margin-right 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+  body.lg-asst-open .lg-asst__backdrop { display: none; }
+}
+
